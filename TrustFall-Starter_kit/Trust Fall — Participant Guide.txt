@@ -1,0 +1,170 @@
+Trust Fall — Participant Guide
+IEEE TechWeek | Prisoner's Dilemma Tournament
+Part 1: The Game
+1.1 What Is the Prisoner's Dilemma?
+
+Every round, you and an anonymous opponent each make a simultaneous, secret decision: either COOPERATE or DEFECT. Neither of you knows what the other will do. 
+The outcome is determined by the combination of both choices.
+
+1.2 The Payoff Matrix
+Your Action	Opponent's Action	Your Gain	Opponent's Gain
+COOPERATE	COOPERATE	+3	+3
+COOPERATE	DEFECT	0	+5
+DEFECT	COOPERATE	+5	0
+DEFECT	DEFECT	+1	+1
+
+Reading the matrix:
+
+Mutual cooperation produces consistent returns for both players.
+Exploiting a cooperative opponent yields a higher immediate reward.
+Mutual defection reduces gains for both sides.
+Being exploited yields no gain.
+1.3 What Does "Winning" Mean?
+The Score
+
+The tournament runs for approximately 500 rounds (±50 variation). Each agent starts with a resource_score of 100, and gains are accumulated over time.
+
+Winning Criteria
+
+Agents are ranked by their final resource_score. Every round contributes directly to this score.
+
+Elo Rating (Secondary)
+
+An Elo rating is tracked for visualization purposes, but final rankings depend only on resource_score.
+
+Timeout Penalty
+
+If an agent accumulates 5 timeout strikes, it defaults to "COOPERATE" for all remaining rounds.
+
+1.4 The Strategic Tension
+Some outcomes benefit both players consistently.
+Others provide higher immediate gain at the expense of the opponent.
+Repeated interaction introduces trade-offs between short-term and long-term outcomes.
+
+Each round presents the same question:
+Should you prioritize immediate gain or sustained interaction?
+
+Part 2: How the Engine Works
+2.1 Anonymous Opponents
+
+You are never told who your opponent is. Instead, you receive a statistical profile of their behavior.
+
+2.2 The Sandbox
+Resource	Limit
+CPU	1 core
+GPU	None
+RAM	512 MB
+Timeout	5–10 seconds
+Exceeding limits results in termination or strikes.
+After 5 strikes, your agent is forced into "COOPERATE" mode.
+
+[!IMPORTANT]
+The first 50 rounds allow initialization without penalty.
+
+2.3 The Noise Layer
+
+Some features include intentional noise.
+
+Values should be treated as approximate signals.
+Small differences may not reflect meaningful behavioral changes.
+2.4 The Drift Event
+
+At some point during the middle phase of the tournament, a subset of built-in bots may undergo a significant behavioral shift.
+
+Their future actions may differ from earlier patterns.
+Previously observed trends may no longer hold.
+
+The timing of this event is not disclosed.
+
+[!WARNING]
+Strategies that depend heavily on stable, long-term assumptions may behave unpredictably under changing conditions.
+
+Part 3: What You Can See (The State Dictionary)
+3.1 Feature Schema
+Feature	Type	Noisy?	Description
+aggression_score	float	⚠️	Lifetime defect rate
+cooperation_trend	float	⚠️	Recent cooperation (last 10 rounds)
+volatility	float	⚠️	Frequency of switching actions
+noisy_reputation	float	⚠️	Lifetime cooperation estimate
+opponent_energy	int	❌	Opponent's score
+round	int	❌	Current round
+rounds_remaining	int	❌	Remaining rounds
+resource_percentile	float	⚠️	Your rank percentile
+3.2 Understanding the Features
+
+Not all features represent the same type of information:
+
+Some summarize long-term behavior.
+Others reflect recent activity over a short window.
+
+These signals may not always align. Consider how quickly each feature can respond to changes.
+
+3.3 Rounds Remaining
+
+rounds_remaining is an exact, noise-free value.
+
+As this value decreases, the relative importance of future interactions may change. 
+Decisions made later in the game may carry different implications than those made earlier.
+
+3.4 Global vs Local Behavior
+
+All statistics reflect the opponent’s global behavior across all interactions, not just against you.
+
+This means observed patterns may not always correspond directly to how the opponent is behaving toward your agent specifically.
+
+3.5 Defensive Coding
+
+Always use .get():
+
+rounds_left = state.get("rounds_remaining", 500)
+Part 4: Building Your Agent
+4.1 Structure
+your_team_id/
+├── my_agent.py
+├── model.pkl (optional)
+4.2 decide()
+def decide(state: dict) -> str:
+    return "COOPERATE"
+4.3 initialize()
+
+Use this to load models once.
+
+4.4 Testing
+python test_local.py
+Part 5: Submission Rules
+Rule	Limit
+Directory Size	100 MB
+File Size	50 MB
+Allowed Files	.py, .pkl, .json, .npz, .pt, .h5
+Part 6: Observations About the Environment
+
+The tournament environment exhibits several patterns:
+
+Some outcomes occur more frequently over repeated interactions.
+The effectiveness of decisions may vary across different phases of the game.
+Immediate outcomes and long-term accumulation may not always align.
+Opponent behavior may not remain consistent over time.
+
+[!NOTE]
+Strategies that perform well under one set of conditions may not perform equally well under others.
+
+Part 7: The Built-in Bots
+Bot	Behavior
+Cooperator	Always cooperates
+Aggressor	Always defects
+Random	Random behavior
+TitForTat	Mirrors last action
+TitForTwoTats	Responds to repeated defection
+SuspiciousTFT	Starts aggressive, then mirrors
+GrimTrigger	Permanent defection after trigger
+Pavlov	Repeats successful moves
+GenerousTFT	Occasionally forgives
+Opportunist	Adapts based on conditions
+Final Thought
+
+The rules are fixed.
+The environment is not.
+
+Your agent’s performance will depend on how it interprets incomplete, noisy, and evolving signals over time.
+
+Good luck.
